@@ -8,6 +8,15 @@ log = get_logger()
 
 
 def main():
+    """
+    Download the gold-standard PPI splits from Figshare, and clean the resulting data by
+    removing obsolete accessions, duplicate interactions, and self-loops.
+
+    Writes the preprocessed data to files named `train.csv`, `val.csv`, and `test.csv` in
+    `RAW_DATA_DIR`.
+
+    :return: None
+    """
     dd = PPIDataDownloader()
     log.info("Downloading gold-standard PPI splits")
     dd.download_gsppi_dataset()
@@ -19,3 +28,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

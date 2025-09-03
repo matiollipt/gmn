@@ -2,9 +2,10 @@
 __pycache__/
 *.py[cod]
 
-# Data directories
+# Directories
 data/
 logs/
+misc/
 
 # Environment and editor files
 .env

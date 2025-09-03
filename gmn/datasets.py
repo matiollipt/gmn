@@ -73,10 +73,10 @@ class GraphletPairDataset(Dataset):
         return g_a, g_b, float(row.Label)
 
 
-def collate_graphlet_pairs(batch):
+def collate_graphlet_pairs(batch: list[tuple[Data, Data, float]]):
     g1, g2, y = zip(*batch)
     return (
-        Batch.from_data_list(g1),
-        Batch.from_data_list(g2),
+        Batch.from_data_list(list(g1)),
+        Batch.from_data_list(list(g2)),
         torch.tensor(y, dtype=torch.float32),
     )

@@ -12,7 +12,7 @@ import requests
 import numpy as np
 import torch
 from Bio.PDB import PDBParser, is_aa
-from Bio.PDB.Polypeptide import three_to_one
+from Bio.Data.PDBData import protein_letters_3to1
 from scipy.spatial.distance import cdist
 from torch_geometric.data import Data 
 
@@ -45,7 +45,7 @@ def pdb_to_graph(fp: Path, cutoff: float = 8.0) -> Data:
     for r in residues:
         if "CA" not in r:
             continue
-        aa = three_to_one(r.resname)
+        aa = protein_letters_3to1(r.resname)
         vec = np.zeros(20, dtype=np.float32)
         if aa in AA_TO_IDX:
             vec[AA_TO_IDX[aa]] = 1.0
