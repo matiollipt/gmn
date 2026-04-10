@@ -11,3 +11,6 @@ misc/
 .env
 *.ipynb_checkpoints
 .vscode/
+
+# Development folders
+dev-notes/
