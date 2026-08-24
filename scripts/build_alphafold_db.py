@@ -3,17 +3,22 @@ import pandas as pd
 import torch
 from tqdm import tqdm
 
-from gmn.paths import PROCESSED_DATA_DIR, ALPHAFOLD_DIR, GRAPHLET_DIR
+from gmn.paths import RAW_DATA_DIR, PROCESSED_DATA_DIR, ALPHAFOLD_DIR, GRAPHLET_DIR
 from gmn.pdb_utils import download_alphafold, pdb_to_graph
 from gmn.protein_embedding import ProteinEmbedding
 
 MAX_LEN = 1500
 
 
+def _load_csv(s: str) -> pd.DataFrame:
+    p = PROCESSED_DATA_DIR / f"{s}.csv"
+    if not p.exists():
+        p = RAW_DATA_DIR / f"{s}.csv"
+    return pd.read_csv(p)
+
+
 def main(max_len: int = MAX_LEN):
-    dfs = [
-        pd.read_csv(PROCESSED_DATA_DIR / f"{s}.csv") for s in ["train", "val", "test"]
-    ]
+    dfs = [_load_csv(s) for s in ["train", "val", "test"]]
     all_df = pd.concat(dfs, ignore_index=True)
     ids = set(all_df.InteractorA) | set(all_df.InteractorB)
     keep = set()

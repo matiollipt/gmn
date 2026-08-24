@@ -53,15 +53,35 @@ class GraphletLoader:
         fp = self.graph_dir / f"{pid}.pt"
         if not fp.exists():
             raise FileNotFoundError(f"Graphlet file missing: {fp}")
-        return torch.load(fp)
+        return torch.load(fp, weights_only=False)
 
 
 class GraphletPairDataset(Dataset):
     """Return pairs of graphlet graphs for link prediction."""
 
-    def __init__(self, dataframe, graph_dir: Path = GRAPHLET_DIR):
-        self.df = dataframe.reset_index(drop=True)
+    def __init__(
+        self,
+        dataframe,
+        graph_dir: Path = GRAPHLET_DIR,
+        filter_missing: bool = True,
+    ):
         self.loader = GraphletLoader(graph_dir)
+        df = dataframe.reset_index(drop=True)
+        if filter_missing:
+            graph_dir = Path(graph_dir)
+            existing = {p.stem for p in graph_dir.glob("*.pt")}
+            if not existing:
+                raise RuntimeError(
+                    f"No graphlet (.pt) files found in '{graph_dir}'. "
+                    "Run 'uv run scripts/build_alphafold_db.py' first to generate structural graphlets."
+                )
+            keep = df.InteractorA.isin(existing) & df.InteractorB.isin(existing)
+            df = df[keep].reset_index(drop=True)
+            if len(df) == 0:
+                raise RuntimeError(
+                    f"No interactor pairs in dataframe have matching graphlets in '{graph_dir}'."
+                )
+        self.df = df
 
     def __len__(self) -> int:  # type: ignore[override]
         return len(self.df)

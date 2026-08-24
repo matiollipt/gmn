@@ -12,7 +12,7 @@ from mlflow import pytorch as mlflow_torch
 
 from gmn.datasets import GraphletPairDataset, collate_graphlet_pairs
 from gmn.graphlet_model import GraphletLinkPredictor, train_epoch, evaluate
-from gmn.paths_extended import GRAPHLET_DIR, PROCESSED_DATA_DIR, MODELS_DIR
+from gmn.paths import GRAPHLET_DIR, PROCESSED_DATA_DIR, MODELS_DIR
 
 
 def main():
@@ -20,7 +20,7 @@ def main():
 
     train_path = PROCESSED_DATA_DIR / "train_filtered.csv"
     val_path = PROCESSED_DATA_DIR / "val_filtered.csv"
-    if not train_path.exists():
+    if not train_path.exists() or train_path.stat().st_size < 100:
         train_path = PROCESSED_DATA_DIR / "train.csv"
         val_path = PROCESSED_DATA_DIR / "val.csv"
     train_df = pd.read_csv(train_path)
@@ -52,7 +52,9 @@ def main():
             )
 
         MODELS_DIR.mkdir(exist_ok=True, parents=True)
-        mlflow_torch.save_model(model, path=str(MODELS_DIR / "graphlet_model"))
+        mlflow_torch.log_model(model, artifact_path="model", serialization_format="pickle")
+        torch.save(model.state_dict(), MODELS_DIR / "graphlet_model.pt")
+        print(f"Model saved to {MODELS_DIR / 'graphlet_model.pt'}")
 
 
 if __name__ == "__main__":

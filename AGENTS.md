@@ -1,30 +1,45 @@
-# Project: GMN (Graphlet Matching Network)
+# Project: GMN (Graphlet Matching Network / GraphletMolNet)
 
 ## Domain Context
-Bioinformatics / Protein-Protein Interaction (PPI) Prediction.
+Bioinformatics / Protein-Protein Interaction (PPI) Prediction using structural topology and sequence embeddings.
 
 ## Project Goal
-Predict interactions (links) between pairs of proteins based on their structural topology. The project uses "graphlets" (small subgraph patterns) derived from protein structures (e.g., from AlphaFold) as the primary representation.
+Predict interactions (binary classification link prediction) between pairs of proteins based on structural topology derived from AlphaFold 3D structures (represented as PyTorch Geometric residue-contact graphs / "graphlets") and sequence representations.
 
 ## Architecture Overview
-The system implements a Siamese-style Graph Neural Network (GNN):
-1.  **Graphlet Encoder**: A GCN (Graph Convolutional Network) that processes graphlet-based graphs for each protein.
-2.  **Link Predictor**: Takes the encoded representations of two proteins and classifies their interaction likelihood using a Multi-Layer Perceptron (MLP).
+The system implements a Siamese Graph Neural Network (GNN) for PPI prediction:
+1. **Graphlet Encoder (`GraphletEncoder`)**: A 2-layer Graph Convolutional Network (`GCNConv`) with ReLU activations, dropout, and global mean pooling to convert protein residue interaction networks ($C_\alpha$ contacts $< 8.0\text{ \AA}$ with 20-dim one-hot amino acid features) into protein-level topological embeddings.
+2. **Siamese Link Predictor (`GraphletLinkPredictor`)**: Encodes interactor pairs ($g_A, g_B$), constructs joint pair representations using element-wise multiplication and absolute difference ($[h_A \odot h_B, |h_A - h_B|]$), and classifies interaction probability using a Multi-Layer Perceptron (MLP) with binary cross-entropy loss.
+3. **Alternative Link Predictor (`models.py`)**: Single-graph GCN link predictor using dot-product decoding for node-link prediction tasks (`GCNEncoder`, `LinkPredictor`).
 
-## Key Modules
-- `gmn/graphlet_model.py`: Core GNN logic (`GraphletEncoder`, `GraphletLinkPredictor`).
-- `gmn/datasets.py`: Data loading logic for interaction triples and graphlet pairs.
-- `gmn/paths.py`: Central registry for data and model directories.
-- `gmn/training_helpers.py`: Logic for training loops and evaluation metrics.
-- `scripts/`: Entrypoints for preprocessing (`preprocess_dataset.py`) and training (`train_graphlet_model.py`).
+## Data Pipeline & Flow
+1. **Gold Standard Dataset Ingestion**: `scripts/preprocess_dataset.py` uses `PPIDataDownloader` (`gmn/fetch.py`) to download the Bernett et al. 2024 gold-standard PPI dataset from Figshare (Article ID `21591618`, v3).
+   - Cleans splits (`Intra1` -> `train.csv`, `Intra0` -> `val.csv`, `Intra2` -> `test.csv`).
+   - Drops obsolete UniProt/SwissProt accessions (fetched via FTP `delac_sp.txt`), duplicate pairs (order-invariant), self-loops, and attaches SwissProt sequence data.
+2. **AlphaFold Structure & Graphlet Generation**: `scripts/build_alphafold_db.py` fetches AlphaFold PDB files (`AF-{pid}-F1-model_v4.pdb` via `gmn/pdb_utils.py`), extracts $C_\alpha$ coordinates, computes distance matrices, constructs PyG contact graphs (`.pt` files in `data/processed/graphlets/`), filters out proteins exceeding max length (1500 residues), and computes ProtBERT embeddings (`ProteinEmbedding` in `gmn/protein_embedding.py`).
+3. **Training & Experiment Tracking**: `scripts/train_graphlet_model.py` / `scripts/train_graphlet_gpu.py` load pair graphlets using `GraphletPairDataset` and `collate_graphlet_pairs` (`gmn/datasets.py`), train `GraphletLinkPredictor`, and log parameters, loss, balanced accuracy, and ROC-AUC metrics to MLflow (`graphlet_model` experiment).
 
-## Data Flow
-1.  **Raw CSV**: Protein interactor pairs and labels.
-2.  **AlphaFold Structure**: Structural data fetched/built.
-3.  **Graphlet Processing**: Structures converted to graphlet graphs (stored as `.pt` files in `data/processed/graphlets`).
-4.  **Training**: Model consumes graphlet pairs and labels to optimize binary cross-entropy.
+## Key Modules & Files
+- `gmn/paths.py`: Central path registry (`DATA_DIR`, `RAW_DATA_DIR`, `INTERIM_DATA_DIR`, `PROCESSED_DATA_DIR`, `GRAPHLET_DIR`, `ALPHAFOLD_DIR`, `MODELS_DIR`, `LOG_DIR`, `train.csv`, `val.csv`, `test.csv`).
+- `gmn/logger_setup.py`: Project logger writing to `logs/g_ppin.log` and `sys.stdout`.
+- `gmn/fetch.py`: `PPIDataDownloader` for Figshare PPI dataset download and SwissProt accession cleaning.
+- `gmn/pdb_utils.py`: `download_alphafold` structure retrieval and `pdb_to_graph` graphlet construction.
+- `gmn/protein_embedding.py`: `ProteinEmbedding` wrapper around `Rostlab/prot_bert` for per-protein and per-residue embeddings.
+- `gmn/datasets.py`: `GraphDataset`, `GraphletLoader`, `GraphletPairDataset`, and `collate_graphlet_pairs` collator function.
+- `gmn/graphlet_model.py`: `GraphletEncoder`, `GraphletLinkPredictor`, `train_epoch()`, and `evaluate()`.
+- `gmn/models.py`: Alternate GCN node/link prediction stack (`GCNEncoder`, `LinkPredictor`).
+- `gmn/training_helpers.py`: Legacy training helper stubs.
+- `scripts/preprocess_dataset.py`: CLI script for dataset downloading and split preprocessing.
+- `scripts/build_alphafold_db.py`: Pipeline entrypoint for downloading PDBs, generating graphlets, filtering long sequences, and generating sequence embeddings.
+- `scripts/build_local_alphafold.py`: Legacy/unmaintained script (contains broken import `AlphaFoldDownloader`).
+- `scripts/train_graphlet_model.py`: Main MLflow-integrated PyTorch GNN training entrypoint.
+- `scripts/train_graphlet_gpu.py`: GPU training script variant using filtered dataset splits (`train_filtered.csv`).
 
-## Interaction for Agents
-- **Paths**: Always import from `gmn.paths` to maintain consistency.
-- **Model Training**: Use `train_graphlet_model.py` for standard training; use `train_graphlet_gpu.py` for GPU-accelerated runs.
-- **Data Schema**: Interactor columns are typically `InteractorA` and `InteractorB` with a `Label` column (0 or 1).
+## Agent Working Rules & Guidelines
+- **Package & Environment Management**: Always execute commands using `uv run` (e.g., `uv run scripts/preprocess_dataset.py`).
+- **Path Registry**: Always import path constants from `gmn.paths` to maintain consistency across the pipeline. Do NOT import non-existent modules like `gmn.paths_extended`.
+- **Data Schema**: PPI interaction dataframes expect columns `InteractorA`, `InteractorB`, and `Label` (0 or 1), with optional `SequenceA` and `SequenceB`.
+- **Known Issues / Maintenance Touchpoints**:
+  - `scripts/build_local_alphafold.py` references `AlphaFoldDownloader` which is not present in `gmn/fetch.py`.
+  - `scripts/train_graphlet_gpu.py` imports `gmn.paths_extended` instead of `gmn.paths`.
+  - `gmn/training_helpers.py` contains unimported symbols (`LinkPredictor`, `balanced_accuracy_score`, `roc_auc_score`).
