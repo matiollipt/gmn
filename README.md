@@ -31,15 +31,17 @@ uv sync
 
 The pipeline expects protein interactor pairs in CSV format.
 
-1.  **Preprocess Dataset**: Prepare the CSV splits.
-    ```bash
-    uv run scripts/preprocess_dataset.py
-    ```
-2.  **Fetch Structures**: Download AlphaFold structures for the proteins.
-    ```bash
-    uv run scripts/build_alphafold_db.py
-    ```
-3.  **Generate Graphlets**: (Ensure graphlet generation logic is executed if not automated).
+1. **Preprocess Dataset**: Prepare the CSV splits.
+   
+   ```bash
+   uv run scripts/preprocess_dataset.py
+   ```
+2. **Fetch Structures**: Download AlphaFold structures for the proteins.
+   
+   ```bash
+   uv run scripts/build_alphafold_db.py
+   ```
+3. **Generate Graphlets**: (Ensure graphlet generation logic is executed if not automated).
 
 ## Usage
 
