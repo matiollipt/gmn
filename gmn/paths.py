@@ -24,9 +24,13 @@ LOG_DIR = PROJ_ROOT / "logs"
 # ────────────────────────────────────────────────
 # Canonical CSV splits
 # ────────────────────────────────────────────────
-TRAIN_FILE = INTERIM_DATA_DIR / "train.csv"
-VAL_FILE = INTERIM_DATA_DIR / "val.csv"
-TEST_FILE = INTERIM_DATA_DIR / "test.csv"
+TRAIN_FILE = PROCESSED_DATA_DIR / "train.csv"
+VAL_FILE = PROCESSED_DATA_DIR / "val.csv"
+TEST_FILE = PROCESSED_DATA_DIR / "test.csv"
+
+TRAIN_FILTERED_FILE = PROCESSED_DATA_DIR / "train_filtered.csv"
+VAL_FILTERED_FILE = PROCESSED_DATA_DIR / "val_filtered.csv"
+TEST_FILTERED_FILE = PROCESSED_DATA_DIR / "test_filtered.csv"
 
 # Ensure folders exist
 for _d in (

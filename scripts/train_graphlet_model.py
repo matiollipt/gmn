@@ -16,8 +16,11 @@ def main():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     # Load datasets
-    train_path = PROCESSED_DATA_DIR / "train.csv"
-    val_path = PROCESSED_DATA_DIR / "val.csv"
+    train_path = PROCESSED_DATA_DIR / "train_filtered.csv"
+    val_path = PROCESSED_DATA_DIR / "val_filtered.csv"
+    if not train_path.exists() or train_path.stat().st_size < 100:
+        train_path = PROCESSED_DATA_DIR / "train.csv"
+        val_path = PROCESSED_DATA_DIR / "val.csv"
     
     if not train_path.exists():
         raise FileNotFoundError(f"Training data not found at {train_path}. Run preprocessing first.")
@@ -56,13 +59,8 @@ def main():
                 f"Epoch {epoch:02d} | train_loss {train_loss:.4f} | val_loss {val_loss:.4f} | val_acc {acc:.3f} | val_auc {auc:.3f}"
             )
 
-        # Save model
         MODELS_DIR.mkdir(exist_ok=True, parents=True)
-        
-        # Save as MLflow model
-        mlflow_torch.log_model(model, "model")
-        
-        # Save state dict for traditional loading
+        mlflow_torch.log_model(model, artifact_path="model", serialization_format="pickle")
         torch.save(model.state_dict(), MODELS_DIR / "graphlet_model.pt")
         print(f"Model saved to {MODELS_DIR / 'graphlet_model.pt'}")
 

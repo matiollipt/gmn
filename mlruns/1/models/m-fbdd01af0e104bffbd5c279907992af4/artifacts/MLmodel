@@ -1,0 +1,23 @@
+artifact_path: /home/clever/aidbio/dev/gmn/mlruns/1/models/m-fbdd01af0e104bffbd5c279907992af4/artifacts
+flavors:
+  python_function:
+    config:
+      device: null
+    data: data
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.pytorch
+    pickle_module_name: mlflow.pytorch.pickle_module
+    python_version: 3.14.5
+  pytorch:
+    code: null
+    model_data: data
+    pytorch_version: 2.13.0+cu130
+mlflow_version: 3.15.1
+model_id: m-fbdd01af0e104bffbd5c279907992af4
+model_size_bytes: 70989
+model_uuid: m-fbdd01af0e104bffbd5c279907992af4
+prompts: null
+run_id: a3e19ee444c14a7f9e343a8de1b7d3c8
+utc_time_created: '2026-08-21 12:10:58.557171'

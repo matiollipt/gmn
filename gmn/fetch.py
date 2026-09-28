@@ -5,7 +5,6 @@
 """Gold-standard PPI downloader & pre-processor."""
 
 import re
-import ftplib
 import requests
 from pathlib import Path
 import pandas as pd
@@ -171,13 +170,17 @@ class PPIDataDownloader:
         obsolete_file = self.outdir / "delac_sp.txt"
         if not obsolete_file.exists():
             log.info("Fetching obsolete accession list (SwissProt)")
-            with ftplib.FTP("ftp.uniprot.org") as ftp:
-                ftp.login()
-                ftp.cwd(
-                    "/pub/databases/uniprot/current_release/knowledgebase/complete/docs/"
-                )
-                with open(obsolete_file, "wb") as w:
-                    ftp.retrbinary("RETR delac_sp.txt", w.write)
+            url = "https://ftp.ebi.ac.uk/pub/databases/uniprot/knowledgebase/docs/delac_sp.txt"
+            try:
+                r = requests.get(url, timeout=30)
+                r.raise_for_status()
+                obsolete_file.write_bytes(r.content)
+            except Exception as err:
+                log.warning(f"HTTPS fetch from {url} failed: {err}. Trying fallback...")
+                fallback_url = "https://ftp.uniprot.org/pub/databases/uniprot/knowledgebase/docs/delac_sp.txt"
+                r = requests.get(fallback_url, timeout=30)
+                r.raise_for_status()
+                obsolete_file.write_bytes(r.content)
 
         obsolete = {
             line.strip() for line in open(obsolete_file) if re.match(r"^[A-Z]\d", line)
