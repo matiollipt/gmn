@@ -133,6 +133,10 @@ gmn/
 
 ## Roadmap & Production Goals
 
+The matched protein representation baseline is staged separately from the
+legacy training pipeline. See [baseline checkpoints and commands](docs/baseline.md)
+for the traceable registry, strict structure audit, frozen sampling, and review gates.
+
 - [ ] **Script Refactoring**: Resolve legacy script issues (`build_local_alphafold.py` missing import and `train_graphlet_gpu.py` path registry reference).
 - [ ] **Unified Configuration**: Add YAML-based configuration management for hyperparameters.
 - [ ] **Unit Test Suite**: Implement `pytest` coverage for graph construction, dataset collators, and network layers.

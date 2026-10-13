@@ -18,6 +18,7 @@ EMB_PER_PROTEIN_DIR = PROCESSED_DATA_DIR / "seq_embeddings" / "per_protein"
 EMB_PER_RESIDUE_DIR = PROCESSED_DATA_DIR / "seq_embeddings" / "per_residue"
 GRAPHLET_DIR = PROCESSED_DATA_DIR / "graphlets"
 ALPHAFOLD_DIR = PROCESSED_DATA_DIR / "alphafold"
+BASELINE_DIR = PROCESSED_DATA_DIR / "baseline_v1"
 MODELS_DIR = PROJ_ROOT / "models"
 LOG_DIR = PROJ_ROOT / "logs"
 
