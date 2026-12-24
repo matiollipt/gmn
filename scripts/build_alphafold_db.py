@@ -22,7 +22,7 @@ def main(max_len: int = MAX_LEN):
     all_df = pd.concat(dfs, ignore_index=True)
     ids = set(all_df.InteractorA) | set(all_df.InteractorB)
     keep = set()
-    pdb_dir = ALPHAFOLD_DIR / "pdbs"
+    pdb_dir = ALPHAFOLD_DIR
     for pid in tqdm(sorted(ids), desc="PDB"):
         try:
             fp = download_alphafold(pid, pdb_dir)
@@ -36,7 +36,7 @@ def main(max_len: int = MAX_LEN):
     for name, df in zip(["train", "val", "test"], dfs):
         df = df[df.InteractorA.isin(keep) & df.InteractorB.isin(keep)]
         df.to_csv(PROCESSED_DATA_DIR / f"{name}_filtered.csv", index=False)
-    emb = ProteinEmbedding()
+    emb = ProteinEmbedding(device="auto", allow_download=True)
     emb.embed_dataframe(pd.concat(dfs), per_residue=False)
 
 

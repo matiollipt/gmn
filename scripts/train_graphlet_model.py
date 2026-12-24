@@ -7,9 +7,9 @@ from torch.utils.data import DataLoader
 import mlflow
 from mlflow import pytorch as mlflow_torch
 
-from gmn.datasets import GraphletPairDataset, collate_graphlet_pairs
+from gmn.datasets import GraphletPairDataset, collate_graphlet_pairs, prepare_graphlets
 from gmn.graphlet_model import GraphletLinkPredictor, train_epoch, evaluate
-from gmn.paths import GRAPHLET_DIR, PROCESSED_DATA_DIR, MODELS_DIR
+from gmn.paths import GRAPHLET_DIR, INTERIM_DATA_DIR, PROCESSED_DATA_DIR, MODELS_DIR
 
 
 def main():
@@ -28,8 +28,13 @@ def main():
     train_df = pd.read_csv(train_path)
     val_df = pd.read_csv(val_path)
 
-    train_ds = GraphletPairDataset(train_df, GRAPHLET_DIR)
-    val_ds = GraphletPairDataset(val_df, GRAPHLET_DIR)
+    # Rebuild stale all-zero graphlets in a separate cache before optimization.
+    graphlet_dir = INTERIM_DATA_DIR / "graphlets_validated"
+    ids = set(train_df.InteractorA) | set(train_df.InteractorB) | set(val_df.InteractorA) | set(val_df.InteractorB)
+    report = prepare_graphlets(ids, graphlet_dir, source_dir=GRAPHLET_DIR)
+    print(f"Graphlet preflight: copied={report['copied']}, rebuilt={report['rebuilt']}, excluded={len(report['excluded'])}")
+    train_ds = GraphletPairDataset(train_df, graphlet_dir)
+    val_ds = GraphletPairDataset(val_df, graphlet_dir)
 
     train_dl = DataLoader(train_ds, batch_size=32, shuffle=True, collate_fn=collate_graphlet_pairs)
     val_dl = DataLoader(val_ds, batch_size=32, collate_fn=collate_graphlet_pairs)

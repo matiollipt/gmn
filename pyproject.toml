@@ -32,5 +32,14 @@ build-backend = "hatchling.build"
 [tool.uv]
 managed = true
 
+[dependency-groups]
+notebooks = [
+    "ipykernel>=6.0",
+    "nbclient>=0.10",
+    "nbconvert>=7.0",
+    "nbformat>=5.10",
+    "networkx>=3.0",
+]
+
 [tool.hatch.build.targets.wheel]
 packages = ["gmn"]

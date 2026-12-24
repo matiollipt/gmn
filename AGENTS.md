@@ -27,15 +27,21 @@ The system implements a Siamese Graph Neural Network (GNN) for PPI prediction:
 - `gmn/protein_embedding.py`: `ProteinEmbedding` wrapper around `Rostlab/prot_bert` for per-protein and per-residue embeddings.
 - `gmn/datasets.py`: `GraphDataset`, `GraphletLoader`, `GraphletPairDataset`, and `collate_graphlet_pairs` collator function.
 - `gmn/graphlet_model.py`: `GraphletEncoder`, `GraphletLinkPredictor`, `train_epoch()`, and `evaluate()`.
+- `gmn/variational_ppi.py`: Multi-backbone (`gcn`, `sage`, `gat`, `gin`) spatial/sequence GNN with a protein-level Gaussian variational bottleneck (`VariationalPPIPredictor`, `GNNBackbone`, `build_protein_graph`, `protein_graph_from_pdb`, `ProteinPairDataset`, `joint_loss`).
+- `gmn/baseline.py`: Traceable registry, structure eligibility audit, and deterministic sampling checkpoint.
 - `gmn/models.py`: Alternate GCN node/link prediction stack (`GCNEncoder`, `LinkPredictor`).
 - `gmn/training_helpers.py`: Legacy training helper stubs.
 - `scripts/preprocess_dataset.py`: CLI script for dataset downloading and split preprocessing.
-- `scripts/build_alphafold_db.py`: Pipeline entrypoint for downloading PDBs, generating graphlets, filtering long sequences, and generating sequence embeddings.
+- `scripts/build_alphafold_db.py`: Pipeline entrypoint for downloading PDBs into `ALPHAFOLD_DIR`, generating graphlets, filtering long sequences, and generating sequence embeddings.
 - `scripts/build_local_alphafold.py`: Legacy/unmaintained script (contains broken import `AlphaFoldDownloader`).
-- `scripts/train_graphlet_model.py`: Main MLflow-integrated PyTorch GNN training entrypoint.
+- `scripts/train_variational_ppi.py`: CLI entrypoint for training and benchmarking all four Variational PPI GNN backbones (`gcn`, `sage`, `gat`, `gin`) with MLflow logging and uncertainty estimation.
+- `scripts/train_graphlet_model.py`: Legacy MLflow-integrated PyTorch GNN training entrypoint.
 - `scripts/train_graphlet_gpu.py`: GPU training script variant using filtered dataset splits (`train_filtered.csv`).
+- `notebooks/variational_ppi_baseline.ipynb`: End-to-end documented notebook loading splits, constructing protein graphs from `ALPHAFOLD_DIR`, training all four backbones, and running predictions with MC latent uncertainty.
 
 ## Agent Working Rules & Guidelines
+- **Explanatory writing**: Write README, documentation, and notebook Markdown for bioinformaticians with mixed levels of ML experience. Introduce the biological question before the computational method, define technical terms and acronyms at first use in each independently readable document, and explain how each method represents proteins or supports PPI evaluation.
+- **Terminology and evidence**: Use precise ML and statistical terms with biological context (for example, an embedding is a numerical representation of a sequence, not a measured biochemical property). Explain equations, units, tensor dimensions, metrics, and figure interpretation where they appear. Distinguish dataset labels from biological truth, residue contacts from intermolecular interfaces, model sensitivity from causal evidence, and latent sampling spread from calibrated predictive uncertainty. Preserve useful technical detail without assuming specialist ML knowledge.
 - **Package & Environment Management**: Always execute commands using `uv run` (e.g., `uv run scripts/preprocess_dataset.py`).
 - **Path Registry**: Always import path constants from `gmn.paths` to maintain consistency across the pipeline. Do NOT import non-existent modules like `gmn.paths_extended`.
 - **Data Schema**: PPI interaction dataframes expect columns `InteractorA`, `InteractorB`, and `Label` (0 or 1), with optional `SequenceA` and `SequenceB`.

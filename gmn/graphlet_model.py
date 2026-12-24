@@ -14,6 +14,8 @@ import torch.nn.functional as F
 from sklearn.metrics import balanced_accuracy_score, roc_auc_score
 from torch_geometric.nn import GCNConv, global_mean_pool
 
+from gmn.progress import progress
+
 
 class GraphletEncoder(nn.Module):
     def __init__(self, in_dim: int, hidden_dim: int, dropout: float = 0.2):
@@ -63,14 +65,15 @@ def train_epoch(model, loader, optimizer, device) -> float:
 
 
 @torch.no_grad()
-def evaluate(model, loader, device) -> Tuple[float, float, float]:
+def evaluate(model, loader, device, description="Evaluate graphlet pairs") -> Tuple[float, float, float]:
     model.eval()
     probs, targets = [], []
     total_loss = 0.0
-    for g1, g2, y in loader:
+    for g1, g2, y in progress(loader, desc=description):
         g1, g2 = g1.to(device), g2.to(device)
-        out = torch.sigmoid(model(g1, g2))
-        loss = F.binary_cross_entropy(out, y.to(device))
+        logits = model(g1, g2)
+        loss = F.binary_cross_entropy_with_logits(logits, y.to(device))
+        out = torch.sigmoid(logits)
         total_loss += loss.item() * y.size(0)
         probs.append(out.cpu())
         targets.append(y)

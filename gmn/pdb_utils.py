@@ -106,7 +106,7 @@ def pdb_to_graph(fp: Path, cutoff: float = 8.0) -> Data:
     for r in residues:
         if "CA" not in r:
             continue
-        res_name = r.resname.capitalize()
+        res_name = r.resname.strip().upper()
         aa = protein_letters_3to1.get(res_name, "X")
         vec = np.zeros(20, dtype=np.float32)
         if aa in AA_TO_IDX:

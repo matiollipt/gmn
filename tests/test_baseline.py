@@ -143,6 +143,44 @@ class BaselineTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Structure changed"):
                     verify_audit(run)
 
+    def test_pdb_to_graph_uppercase_residue_lookup(self):
+        from gmn.pdb_utils import pdb_to_graph
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "P1.pdb"
+            pdb(path, names=("ALA", "CYS"))
+            graph = pdb_to_graph(path)
+            self.assertEqual(tuple(graph.x.shape), (2, 20))
+            self.assertEqual(graph.x.sum(dim=-1).tolist(), [1.0, 1.0])
+            self.assertEqual(graph.x.argmax(dim=-1).tolist(), [0, 1])
+
+    def test_protein_embedding_skips_cls_and_sep_tokens(self):
+        import torch
+        from gmn.protein_embedding import ProteinEmbedding
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            per_prot = root / "per_protein"
+            per_res = root / "per_residue"
+            per_prot.mkdir()
+            per_res.mkdir()
+            emb = ProteinEmbedding.__new__(ProteinEmbedding)
+            emb.per_protein_dir = per_prot
+            emb.per_residue_dir = per_res
+            emb.device = "cpu"
+            # Fake tokenizer and model: sequence length L=3 -> [CLS], r1, r2, r3, [SEP] (total 5 tokens)
+            class DummyTokens(dict):
+                def to(self, _device):
+                    return self
+            emb._tokenize = lambda seqs: DummyTokens(input_ids=torch.zeros((len(seqs), 5), dtype=torch.long))
+            # Token 0 ([CLS]) = 999, tokens 1..3 = [10, 20, 30], token 4 ([SEP]) = -999
+            hidden = torch.tensor([[[999.0, 999.0], [10.0, 10.0], [20.0, 20.0], [30.0, 30.0], [-999.0, -999.0]]])
+            emb.model = lambda **_kwargs: SimpleNamespace(last_hidden_state=hidden)
+            df = pd.DataFrame([dict(InteractorA="P1", InteractorB="P1", SequenceA="ACD", SequenceB="ACD", Label=1)])
+            emb.embed_dataframe(df, batch_size=1, min_len=1, max_len=100, per_residue=True)
+            saved_res = torch.load(per_res / "P1.pt", weights_only=False)
+            saved_prot = torch.load(per_prot / "P1.pt", weights_only=False)
+            torch.testing.assert_close(saved_res, torch.tensor([[10.0, 10.0], [20.0, 20.0], [30.0, 30.0]]))
+            torch.testing.assert_close(saved_prot, torch.tensor([20.0, 20.0]))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -14,3 +14,16 @@ misc/
 
 # Development folders
 dev-notes/
+
+# Reproducible notebook exports and deterministic-model runs (regenerate locally)
+notebooks/outputs/
+models/fingerprints_v1/
+
+/models/
+/mlruns/
+/mlflow.db*
+/.archify/
+/outputs/
+/results/
+*.pt
+*.pth

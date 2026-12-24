@@ -19,7 +19,9 @@ EMB_PER_RESIDUE_DIR = PROCESSED_DATA_DIR / "seq_embeddings" / "per_residue"
 GRAPHLET_DIR = PROCESSED_DATA_DIR / "graphlets"
 ALPHAFOLD_DIR = PROCESSED_DATA_DIR / "alphafold"
 BASELINE_DIR = PROCESSED_DATA_DIR / "baseline_v1"
+FINGERPRINT_CACHE_DIR = PROCESSED_DATA_DIR / "fingerprints_v1"
 MODELS_DIR = PROJ_ROOT / "models"
+FINGERPRINT_RUN_DIR = MODELS_DIR / "fingerprints_v1"
 LOG_DIR = PROJ_ROOT / "logs"
 
 # ────────────────────────────────────────────────
